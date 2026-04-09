@@ -7,6 +7,23 @@ import axios from 'axios';
 
 export const user_service =import.meta.env.VITE_user_service;
 export const chat_service = import.meta.env.VITE_chat_service;
+export interface IMessage{
+   chatId:string;
+    sender:string;
+    text?:string;
+    image?:{
+        url:string,
+        publicUrl:string
+    }
+    messageType:"text"|"image";
+    seen:boolean;
+    seenAt:Date;
+}
+
+export interface Messages extends Document{
+   messages:IMessage[]|null;
+   otherUser:User
+}
 
 export interface User{
   _id:string ,
@@ -28,7 +45,7 @@ export interface Chat {
 }
 interface Chats{
   _id:string;
-  OtherUser:User;
+  otherUser:User;
   chat:Chat;
 }
 
@@ -47,6 +64,7 @@ export interface AppContextType {
   setLoading:React.Dispatch<React.SetStateAction<boolean>>;
   setIsAuth:React.Dispatch<React.SetStateAction<boolean>>;
   setUser: React.Dispatch<React.SetStateAction<User|null>>;
+  setUsers: React.Dispatch<React.SetStateAction<User[]|null>>;
 
 }
 const AppContext= createContext<AppContextType|null>(null);
@@ -70,7 +88,7 @@ export const AppProvider:React.FC<AppProviderProps> = ({children}) => {
       
       )
       console.log("fecthChats")
-      console.log(data)
+      setChats(data.chats);
     } catch (error) {
       
     }
@@ -78,11 +96,12 @@ export const AppProvider:React.FC<AppProviderProps> = ({children}) => {
 
   async function fetchUsers(){
     try {
-      const {data}= await axios.get(`${user_service}/api/chat/all`,{
+      const {data}= await axios.get(`${user_service}/api/getalluser`,{
         withCredentials:true
       }
       )
       console.log(data);
+      setUsers(data.users);
 
     } catch (error) {
       
@@ -94,8 +113,9 @@ export const AppProvider:React.FC<AppProviderProps> = ({children}) => {
         withCredentials:true
       }
       )
-      console.log(data);
+  
       setUser(data);
+      console.log("fetchUser",data)
       setIsAuth(true);
       setLoading(false);
     } catch (error) {
@@ -105,7 +125,7 @@ export const AppProvider:React.FC<AppProviderProps> = ({children}) => {
 
   async function fetchChat(){
     try {
-      const {data}= await axios.get(`${user_service}/api/chat/all`,{
+      const {data}= await axios.get(`${user_service}/api/`,{
         withCredentials:true
       }
       )
@@ -130,7 +150,9 @@ async function logOutUser(){
 }
   useEffect(() => {
     fetchUser();
+
     fetchChats();
+    setLoading(false);
   
     return () => {
       
@@ -153,7 +175,8 @@ async function logOutUser(){
         setChats,
         chats,
         Users,
-        fetchUser
+        fetchUser,
+        setUsers
       }}
     >
       {children}

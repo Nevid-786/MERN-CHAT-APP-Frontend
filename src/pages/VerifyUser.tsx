@@ -3,6 +3,7 @@ import React, { use, useContext, useEffect, useRef, useState } from "react";
 import { useAppContext, user_service } from "../../context/usercontext";
 import axios from "axios";
 import { useNavigate, useSearchParams } from "react-router-dom";
+import toast from "react-hot-toast";
 
 const Verify = () => {
   const { setUser, setLoading, loading, setIsAuth } = useAppContext();
@@ -121,11 +122,13 @@ useEffect(() => {
       setIsAuth(true);
       setUser(data.user);
       console.log("verification successful, navigating to chat");
+      toast.success("Verification successful! Redirecting to chat...");
       nav("/chat");
 
       
     } catch (error){
       alert("Verification failed. Please try again.");
+      toast.error("Verification failed. Please try again.");
     }
     finally {
       setLoading(false);
