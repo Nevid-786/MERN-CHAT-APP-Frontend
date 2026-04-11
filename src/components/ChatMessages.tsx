@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { use, useEffect, useRef, useState } from "react";
 import {
   Chat,
   chat_service,
@@ -14,6 +14,7 @@ import {
   Check,
   CheckCheck,
   CircleUser,
+  Loader2,
   LucideCornerDownRight,
   MessageCircle,
   UserCircle2,
@@ -50,33 +51,106 @@ const ChatMessages = ({
     loading,
     user: User,
   } = useAppContext();
-  const [isSearch, setIsSearch] = useState<boolean>(false);
-  const [searchTerm, setSearchTerm] = useState<string>("");
+  const [loadingMessages, setLoadingMessages] = useState(false);
   const [messages, setMessages] = useState<IMessage[] | null>(null);
+  const [cursor, setCursor] = useState<string|null>(null)
+  const [newheight, setNewheight] = useState<number>(); 
+  const [currentScrollHeight, setCurrentScrollHeight] = useState<number >(0);
+  const isLoadingMore = useRef(false);
   const nav = useNavigate();
    const bottomRef = useRef<HTMLDivElement>(null);
+const chatRef = useRef<HTMLDivElement >(null);
+ useEffect(() => {
+  if (!messages) return;
 
-  useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages]);
+  if (isLoadingMore.current) {
+    // ❌ DO NOTHING (DON'T SCROLL TO BOTTOM)
+    isLoadingMore.current = false;
+    return;
+  }
+
+  // ✅ only for new messages
+  bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+}, [messages]);
+
+
 
   async function fetchMessages() {
+    console.log("fetch msg:")
     if (!SelectedChatId) return;
+    const parameters: any = {
+      chatId: SelectedChatId,
+      limit:5
+    };
+    if(cursor){
+      parameters.cursor=cursor;
+    }
+    setLoadingMessages(true);
     try {
       const { data } = await axios.get(
         `${chat_service}/api/messages/chat/${SelectedChatId}`,
         {
+          params: parameters,
           withCredentials: true,
         },
       );
       console.log("Chat", "Messages", data.messages);
-      setMessages(data.messages);
+      console.log("Chat", "New Cursor:", data.messages[data.messages.length - 1]._id);
+      setCursor(data.messages[data.messages.length - 1]._id);
+      setMessages((prev)=>{
+        if(!prev) return data.messages.reverse();
+        let newMessages=data.messages.reverse();
+        // avoid duplicate messages
+        newMessages = newMessages.filter((m: IMessage) => !prev.some((pm) => pm._id === m._id));
+        return [...newMessages,...prev];
+      });
+
+
+      setNewheight(chatRef.current?.scrollHeight);
+      
+      
     } catch (error: any) {
-      console.log("Chat", "Messages", error.response.data.message);
+      console.log("Chat", "Messages", error);
+    }finally{
+      setLoadingMessages(false);
     }
   }
 
+
+
+const handleScroll = () => {
+  if (!chatRef.current) return;
+  setCurrentScrollHeight(chatRef.current.scrollHeight);
+
+  if (chatRef.current.scrollTop  === 0) {
+       isLoadingMore.current = true;
+    console.log("Reached top");
+    fetchMessages();
+    // Load more messages here
+  }
+   // user reached top
+  }
+
+useEffect(() => {
+  if (!chatRef.current) return;
+ 
+  if (newheight && currentScrollHeight > newheight) {
+    // if height increased, it means new messages loaded above
+    const heightDiff = currentScrollHeight - newheight;
+     chatRef.current.scrollTo({
+  top:heightDiff,
+  behavior: "smooth"
+});
+  }
+  setNewheight(currentScrollHeight);
+ 
+}
+
+, [messages]);
+
   useEffect(() => {
+    setCursor(null);
+    setMessages(null);
     fetchMessages();
 
     return () => {};
@@ -92,14 +166,29 @@ const ChatMessages = ({
         <span className="text-white ml-2 font-semibold">{user.name}</span>
       </div>
       {/* chat messages  */}
-      <div className="flex-1  p-2 overflow-y-auto">
+      <div  ref={chatRef}  onScroll={handleScroll} className="flex-1  p-2 overflow-y-auto">
+        {
+          loadingMessages?(<div className="w-full flex justify-center items-center bg-gray-900">
+            <div className="w-9 h-9 animate-spin text-blue-500"><Loader2 size={40}/></div>
+          </div> ):<></>
+        }
+
         {messages?.map((message) => (
           <div
             className={`flex w-full text-white mb-3 ${message.sender === User?._id ? "justify-end" : "justify-start"}`}
           >
             <div className="flex flex-col px-1">
               <div className="flex p-1 bg-blue-700 rounded-xl ">
-                {message?.text}
+                {message.image && (
+                 <div className="cover p-1 w-48">
+                   <img
+                    src={message.image  ? message.image?.url : undefined}
+                    alt="Message image"
+                    className="max-w-full max-h-full"
+                  />
+                 </div>
+                )}
+                 {message.text && <span>{message.text}</span>}
               </div>
               <div className="flex px-2">
                 <span>

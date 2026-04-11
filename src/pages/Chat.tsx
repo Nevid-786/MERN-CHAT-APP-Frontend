@@ -1,5 +1,6 @@
 import React, { use, useEffect,useState } from 'react'
-import { Chat, chat_service, IMessage, useAppContext, User } from '../../context/usercontext';
+import { chat_service, IMessage, useAppContext, User } from '../../context/usercontext';
+import type { Chat } from '../../context/usercontext';
 import { useNavigate } from 'react-router-dom';
 import ChatSideBar from '../components/ChatSideBar';
 import { HamIcon, HandMetal, HandMetalIcon, List } from 'lucide-react';

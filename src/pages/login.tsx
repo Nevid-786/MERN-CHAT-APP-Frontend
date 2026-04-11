@@ -21,14 +21,15 @@ const Login = () => {
 const  handleSubmit = async (e: React.FormEvent<HTMLFormElement>)=> {
   e.preventDefault();
   setLoading(true);
-  if(email.trim()=="")return setLoading(false);
+if (email.trim() === "") {
+  setLoading(false);
+  return;
+}
   try {
     const {data}= await axios.post(`${user_service}/api/login`,{
       email:email
     },
-  {
-    withCredentials:true
-  });
+);
     console.log(data);
    nav(`/verify?email=${email}`);
    toast.success("Verification code sent to your email");
